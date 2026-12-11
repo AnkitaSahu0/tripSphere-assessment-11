@@ -1,0 +1,17 @@
+node_modules/
+.next/
+.local-db/
+.tripsphere-local.log
+.web-dev.stdout.log
+.web-dev.stderr.log
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+__pycache__/
+.pytest_cache/
+.venv/
+*.py[cod]
+playwright-report/
+test-results/

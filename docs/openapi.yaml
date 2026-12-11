@@ -1,0 +1,111 @@
+openapi: 3.1.0
+info:
+  title: TripSphere Booking API
+  version: 1.0.0
+  description: Versioned travel search, availability, reservation, sandbox payment and inventory API.
+servers:
+  - url: http://localhost:4000/api/v1
+tags:
+  - name: Discovery
+  - name: Auth
+  - name: Reservations
+  - name: Manager
+paths:
+  /properties:
+    get:
+      tags: [Discovery]
+      summary: Search stays with availability and pagination
+      parameters:
+        - {in: query, name: destination, schema: {type: string, maxLength: 100}}
+        - {in: query, name: checkIn, schema: {type: string, format: date}}
+        - {in: query, name: checkOut, schema: {type: string, format: date}}
+        - {in: query, name: guests, schema: {type: integer, minimum: 1, maximum: 8, default: 2}}
+        - {in: query, name: page, schema: {type: integer, minimum: 1, default: 1}}
+        - {in: query, name: limit, schema: {type: integer, minimum: 1, maximum: 50, default: 12}}
+      responses:
+        '200': {description: Search results with page metadata}
+        '400': {description: Invalid search filters}
+  /properties/{slug}:
+    get:
+      tags: [Discovery]
+      summary: Property and room details
+      parameters: [{in: path, name: slug, required: true, schema: {type: string}}]
+      responses:
+        '200': {description: Property and room types}
+        '404': {description: Property not found}
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a traveler account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName, email, password]
+              properties:
+                fullName: {type: string, minLength: 2, maxLength: 120}
+                email: {type: string, format: email}
+                password: {type: string, minLength: 10, maxLength: 72}
+      responses:
+        '201': {description: Account created; access token returned and refresh session set as an HttpOnly cookie}
+        '409': {description: Email already registered}
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Sign into an account
+      responses:
+        '200': {description: Access token and user}
+        '401': {description: Invalid credentials}
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Rotate opaque refresh session
+      responses:
+        '200': {description: Rotated session and new access token}
+        '401': {description: Invalid or revoked session}
+  /reservations:
+    get:
+      tags: [Reservations]
+      security: [{bearerAuth: []}]
+      summary: List reservations visible to the current role
+      responses:
+        '200': {description: Own reservations or role-scoped property reservations}
+    post:
+      tags: [Reservations]
+      security: [{bearerAuth: []}]
+      summary: Atomically hold a room for the requested dates
+      parameters: [{in: header, name: Idempotency-Key, required: false, schema: {type: string}}]
+      responses:
+        '201': {description: Ten-minute hold and authoritative quote}
+        '409': {description: Inventory conflict or sold out}
+  /reservations/{id}/pay:
+    post:
+      tags: [Reservations]
+      security: [{bearerAuth: []}]
+      summary: Record a local payment sandbox outcome
+      parameters: [{in: path, name: id, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: Payment succeeded; reservation confirmed}
+        '402': {description: Sandbox payment failed and inventory was released}
+        '409': {description: Hold expired or reservation state is closed}
+  /reservations/{id}/cancel:
+    post:
+      tags: [Reservations]
+      security: [{bearerAuth: []}]
+      summary: Cancel a visible reservation and issue sandbox refund record if paid
+      responses:
+        '200': {description: Cancelled and inventory returned}
+        '403': {description: Outside permitted reservation scope}
+  /manager/overview:
+    get:
+      tags: [Manager]
+      security: [{bearerAuth: []}]
+      summary: Manager or administrator overview
+      responses:
+        '200': {description: Role-scoped summary}
+        '403': {description: Manager role required}
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}

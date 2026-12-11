@@ -1,0 +1,25 @@
+{
+  "name": "tripsphere",
+  "private": true,
+  "workspaces": [
+    "apps/web",
+    "apps/api"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n web,api -c cyan,green \"npm:dev:web\" \"npm:dev:api\"",
+    "db:init:local": "node scripts/init-local-db.mjs",
+    "dev:local": "npm run db:init:local && pglite-server --db=.local-db --port=55432 --host=127.0.0.1 --max-connections=8 --run \"cmd.exe /d /c npm run dev\" --include-database-url",
+    "dev:web": "npm --workspace apps/web run dev",
+    "dev:api": "npm --workspace apps/api run dev",
+    "build": "npm --workspace apps/api run build && npm --workspace apps/web run build",
+    "test": "npm --workspace apps/api test && npm --workspace apps/web test",
+    "test:e2e": "npm --workspace apps/web run test:e2e",
+    "test:integration": "npm --workspace apps/api run test:integration",
+    "lint": "npm --workspace apps/api run lint && npm --workspace apps/web run lint"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@electric-sql/pglite-socket": "^0.3.3",
+    "concurrently": "^9.1.2"
+  }
+}

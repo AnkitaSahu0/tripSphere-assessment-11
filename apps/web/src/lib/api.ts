@@ -1,0 +1,6 @@
+const API=process.env.NEXT_PUBLIC_API_URL||'http://localhost:4000/api/v1';
+let accessToken:string|null=null;
+export function setAccessToken(token:string){accessToken=token}
+export function clearAccessToken(){accessToken=null}
+async function refreshToken(){try{const response=await fetch(`${API}/auth/refresh`,{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'}});if(!response.ok)return null;const body=await response.json();accessToken=body.data?.accessToken||null;return accessToken}catch{return null}}
+export async function api(path:string,options:RequestInit={}){const authPath=path.startsWith('/auth/');if(!authPath&&!accessToken)await refreshToken();const send=()=>fetch(`${API}${path}`,{...options,credentials:'include',headers:{'Content-Type':'application/json',...(accessToken&&!authPath?{Authorization:`Bearer ${accessToken}`}:{ } ),...(options.headers||{})},cache:'no-store'});let response=await send();if(response.status===401&&!authPath){const renewed=await refreshToken();if(renewed)response=await send()}const body=await response.json().catch(()=>({message:'The service returned an unreadable response.'}));if(!response.ok)throw new Error(body.error?.message||body.message||'Something went wrong. Please try again.');return body.data||body}
