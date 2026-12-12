@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "express",
+  "functions": {
+    "index.ts": {
+      "maxDuration": 30,
+      "includeFiles": ["db/init.sql", "docs/openapi.yaml"]
+    }
+  }
+}
