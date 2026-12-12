@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+.local-db
+*.log
+node_modules
+.next
+.vercel
+.git
+apps/web/.next
+apps/web/.vercel
